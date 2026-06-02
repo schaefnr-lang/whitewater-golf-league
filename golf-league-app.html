@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Miami Whitewater Golf League Tracker</title>
+  <style>
+    *{box-sizing:border-box} body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f4f7f5;color:#1d2b22} header{background:linear-gradient(135deg,#174c2f,#266b43);color:#fff;padding:20px} header h1{margin:0;font-size:25px} header p{margin:7px 0 0;opacity:.95}.app{max-width:1250px;margin:0 auto;padding:18px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.tab{border:0;background:#fff;padding:11px 14px;border-radius:999px;font-weight:800;cursor:pointer;box-shadow:0 1px 5px rgba(0,0,0,.08)}.tab.active{background:#174c2f;color:#fff}.panel{display:none}.panel.active{display:block}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px}.card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.08);margin-bottom:14px}h2,h3{margin:0 0 12px}table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden}th,td{text-align:left;padding:9px;border-bottom:1px solid #e5ece7;font-size:14px}th{background:#e9f1ec}input,select{width:100%;padding:9px;border:1px solid #cbd7cf;border-radius:9px;font-size:14px}label{display:block;font-size:12px;font-weight:800;margin:10px 0 5px;color:#44564b}.btn{border:0;background:#174c2f;color:#fff;padding:10px 13px;border-radius:10px;cursor:pointer;font-weight:800;margin-top:12px}.btn.secondary{background:#e8eee9;color:#174c2f}.badge{display:inline-block;padding:4px 8px;border-radius:999px;background:#e8eee9;color:#174c2f;font-size:12px;font-weight:800}.winner{color:#116b37;font-weight:900}.muted{color:#68756d;font-size:13px}.notice{background:#fff9dc;border:1px solid #efe0a5;padding:12px;border-radius:12px;margin-bottom:14px}.scorecard{overflow-x:auto}.hole-entry-table th,.hole-entry-table td{text-align:center;min-width:64px}.hole-entry-table th:first-child,.hole-entry-table td:first-child{text-align:left;position:sticky;left:0;background:#fff;z-index:1;min-width:150px}.hole-entry-table th:first-child{background:#e9f1ec}.hole-meta{font-size:11px;line-height:1.25;color:#526259;font-weight:700}.hole-input{width:56px;text-align:center;padding:7px}.total-box{font-weight:900}.result-line{padding:8px 0;border-bottom:1px solid #edf1ee}.pillrow{display:flex;flex-wrap:wrap;gap:7px}.small{font-size:12px}.subtle{background:#f7faf8}.danger{background:#ffecec;color:#7a1d1d}.ok{background:#e7f6ed;color:#116b37}.home-hero{display:grid;grid-template-columns:1.5fr .9fr;gap:14px;margin-bottom:14px}.standings-home table td:nth-child(3),.standings-home table th:nth-child(3){text-align:center}.match-card{border:1px solid #edf1ee;border-radius:12px;padding:10px;margin:8px 0;background:#fbfdfc}.match-card b{font-size:14px}.quick-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.rank-badge{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#e8eee9;font-weight:900;color:#174c2f}.score-status{font-size:12px;font-weight:800}.score-status.done{color:#116b37}.score-status.open{color:#8a5a00}@media(max-width:800px){.home-hero{grid-template-columns:1fr}.quick-actions .btn{width:100%}}@media(max-width:700px){.app{padding:12px}th,td{font-size:12px}.hole-input{width:48px}.hole-entry-table th:first-child,.hole-entry-table td:first-child{min-width:118px}}
+  </style>
+</head>
+<body>
+<header>
+  <h1>Miami Whitewater Golf League</h1>
+  <p>6 teams • 18 Tuesdays • Alternating Front 9 / Back 9 • Handicap stroke play</p>
+</header>
+<div class="app">
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('dashboard')">Dashboard</button>
+    <button class="tab" onclick="showTab('score')">Enter Scores</button>
+    <button class="tab" onclick="showTab('schedule')">Schedule</button>
+    <button class="tab" onclick="showTab('standings')">Standings</button>
+    <button class="tab" onclick="showTab('players')">Players</button>
+    <button class="tab" onclick="showTab('rules')">Rules</button>
+  </div>
+
+  <section id="dashboard" class="panel active"></section>
+  <section id="score" class="panel"></section>
+  <section id="schedule" class="panel"></section>
+  <section id="standings" class="panel"></section>
+  <section id="players" class="panel"></section>
+  <section id="rules" class="panel"></section>
+</div>
+<script>
+const STORAGE_KEY='mwgl_v4_ab_matchups';
+const course={
+  name:'Miami Whitewater Forest Golf Course',
+  front:[
+    {hole:1,par:4,handicap:11},{hole:2,par:4,handicap:7},{hole:3,par:3,handicap:13},{hole:4,par:4,handicap:15},{hole:5,par:5,handicap:1},{hole:6,par:4,handicap:9},{hole:7,par:4,handicap:3},{hole:8,par:3,handicap:17},{hole:9,par:5,handicap:5}
+  ],
+  back:[
+    {hole:10,par:4,handicap:6},{hole:11,par:4,handicap:2},{hole:12,par:5,handicap:8},{hole:13,par:3,handicap:12},{hole:14,par:4,handicap:10},{hole:15,par:3,handicap:16},{hole:16,par:4,handicap:18},{hole:17,par:4,handicap:14},{hole:18,par:4,handicap:4}
+  ]
+};
+const defaultState={
+  currentWeek:1,
+  teams:[
+    {id:'t1',name:'Team 1',players:[{id:'p1',name:'Cody Magella',startHcp:6.0},{id:'p2',name:'Nate Schaefer',startHcp:21.5}]},
+    {id:'t2',name:'Team 2',players:[{id:'p3',name:'Eric West',startHcp:22.4},{id:'p4',name:'Tyler Faulconer',startHcp:36.0}]},
+    {id:'t3',name:'Team 3',players:[{id:'p5',name:'Jason Socol',startHcp:30.6},{id:'p6',name:'Jake Savage',startHcp:18.8}]},
+    {id:'t4',name:'Team 4',players:[{id:'p7',name:'Chaz Parker',startHcp:26.1},{id:'p8',name:'Alex Oliver',startHcp:9.7}]},
+    {id:'t5',name:'Team 5',players:[{id:'p9',name:'Drew Atha',startHcp:12.4},{id:'p10',name:'Dan Klocke',startHcp:17.9}]},
+    {id:'t6',name:'Team 6',players:[{id:'p11',name:'Anthony Davis',startHcp:21.5},{id:'p12',name:'Joe Warman',startHcp:14.2}]}
+  ],
+  scores:{}
+};
+let state=load();
+function load(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY))||structuredClone(defaultState)}catch(e){return structuredClone(defaultState)}}
+function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state));renderAll()}
+function resetSeason(){if(confirm('Delete all entered scores and reset the season?')){state=structuredClone(defaultState);save();}}
+function showTab(id){document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.querySelector(`[onclick="showTab('${id}')"]`).classList.add('active');document.getElementById(id).classList.add('active')}
+function sideForWeek(w){return w%2===1?'front':'back'}
+function holesForWeek(w){return course[sideForWeek(w)]}
+function roundRobin(){const base=[['t6','t5'],['t1','t2'],['t3','t4'],['t1','t5'],['t6','t4'],['t2','t3'],['t1','t4'],['t5','t3'],['t6','t2'],['t1','t3'],['t4','t2'],['t5','t6'],['t1','t6'],['t2','t5'],['t4','t5']];let weeks=[];for(let w=1;w<=18;w++){weeks.push([[base[((w-1)%5)*3][0],base[((w-1)%5)*3][1]],[base[((w-1)%5)*3+1][0],base[((w-1)%5)*3+1][1]],[base[((w-1)%5)*3+2][0],base[((w-1)%5)*3+2][1]]])}return weeks}
+const schedule=roundRobin();
+function team(id){return state.teams.find(t=>t.id===id)}
+function allPlayers(){return state.teams.flatMap(t=>t.players.map(p=>({...p,teamId:t.id,teamName:t.name})))}
+function player(id){return allPlayers().find(p=>p.id===id)}
+function orderedPlayers(teamObj,week){return [...teamObj.players].sort((a,b)=>hcp9(a.id,week)-hcp9(b.id,week))}
+function matchupPairs(teamA,teamB,week){const a=orderedPlayers(teamA,week), b=orderedPlayers(teamB,week); return [[a[0],b[0],'A golfers'],[a[1],b[1],'B golfers']]}
+function matchupSummary(teamA,teamB,week){return matchupPairs(teamA,teamB,week).map(([pa,pb,label])=>`${label}: ${pa.name} vs ${pb.name}`).join('<br>')}
+function getPlayerRounds(pid,beforeWeek=99){let rounds=[];for(const [key,val] of Object.entries(state.scores)){const w=+key.replace('week',''); if(w>=beforeWeek) continue; if(val[pid]){const gross=val[pid].reduce((a,b)=>a+(+b||0),0); if(gross>0) rounds.push({week:w,gross});}}return rounds.sort((a,b)=>a.week-b.week)}
+function currentHcp18(pid,beforeWeek=99){const p=player(pid); const rounds=getPlayerRounds(pid,beforeWeek).slice(-5); if(rounds.length<3) return p.startHcp; const avg9=rounds.reduce((s,r)=>s+r.gross,0)/rounds.length; const avgPar=36; const hcp9=Math.max(0,avg9-avgPar); return +(hcp9*2).toFixed(1)}
+function hcp9(pid,week){return +(currentHcp18(pid,week)/2).toFixed(1)}
+function strokesOnHole(pid,week,hole){const holes=holesForWeek(week).slice().sort((a,b)=>a.handicap-b.handicap); const rank=holes.findIndex(h=>h.hole===hole.hole)+1; const strokes=Math.round(hcp9(pid,week)); return Math.floor((strokes + 9 - rank)/9)}
+function holeNet(pid,week,hole,gross){return (+gross||0)-strokesOnHole(pid,week,hole)}
+function totalGross(pid,week){const arr=state.scores['week'+week]?.[pid]||[];return arr.reduce((s,v)=>s+(+v||0),0)}
+function totalNet(pid,week){return +(totalGross(pid,week)-hcp9(pid,week)).toFixed(1)}
+function matchResult(week,tA,tB){const A=team(tA),B=team(tB); if(!state.scores['week'+week]) return null; const holes=holesForWeek(week); let aPts=0,bPts=0,details=[];
+  for(const [pA,pB,label] of matchupPairs(A,B,week)){const gA=totalGross(pA.id,week),gB=totalGross(pB.id,week); if(!gA||!gB){details.push(`${label}: missing score`);continue} const nA=totalNet(pA.id,week),nB=totalNet(pB.id,week); let win=nA<nB?'A':nB<nA?'B':'T'; let tb=''; if(win==='T'){const res=tieByHardestHole(pA.id,pB.id,week); win=res.win; tb=res.text} if(win==='A')aPts+=1; else if(win==='B')bPts+=1; else {aPts+=.5;bPts+=.5} details.push(`${label}: ${pA.name} ${nA} vs ${pB.name} ${nB}: ${win==='A'?pA.name:win==='B'?pB.name:'Split'} ${tb}`)}
+  const teamNetA=A.players.reduce((s,p)=>s+totalNet(p.id,week),0); const teamNetB=B.players.reduce((s,p)=>s+totalNet(p.id,week),0); if(teamNetA&&teamNetB){let win=teamNetA<teamNetB?'A':teamNetB<teamNetA?'B':'T'; let tb=''; if(win==='T'){const res=teamTieByHardestHole(A,B,week); win=res.win; tb=res.text} if(win==='A')aPts+=1; else if(win==='B')bPts+=1; else {aPts+=.5;bPts+=.5} details.push(`Team net ${teamNetA.toFixed(1)} vs ${teamNetB.toFixed(1)}: ${win==='A'?A.name:win==='B'?B.name:'Split'} ${tb}`)}
+  return {aPts,bPts,details,teamNetA,teamNetB};
+}
+function tieByHardestHole(pidA,pidB,week){const holes=holesForWeek(week).slice().sort((a,b)=>a.handicap-b.handicap); const scores=state.scores['week'+week]||{}; for(const h of holes){const idx=holesForWeek(week).findIndex(x=>x.hole===h.hole); const a=holeNet(pidA,week,h,scores[pidA]?.[idx]); const b=holeNet(pidB,week,h,scores[pidB]?.[idx]); if(a<b)return{win:'A',text:`(tie broken on #${h.hole}, HCP ${h.handicap})`}; if(b<a)return{win:'B',text:`(tie broken on #${h.hole}, HCP ${h.handicap})`};}return{win:'T',text:'(all tie breakers tied)'}}
+function teamTieByHardestHole(A,B,week){const holes=holesForWeek(week).slice().sort((a,b)=>a.handicap-b.handicap); const scores=state.scores['week'+week]||{}; for(const h of holes){const idx=holesForWeek(week).findIndex(x=>x.hole===h.hole); const a=A.players.reduce((s,p)=>s+holeNet(p.id,week,h,scores[p.id]?.[idx]),0); const b=B.players.reduce((s,p)=>s+holeNet(p.id,week,h,scores[p.id]?.[idx]),0); if(a<b)return{win:'A',text:`(tie broken on #${h.hole}, HCP ${h.handicap})`}; if(b<a)return{win:'B',text:`(tie broken on #${h.hole}, HCP ${h.handicap})`};}return{win:'T',text:'(all tie breakers tied)'}}
+function standings(){let rows=state.teams.map(t=>({team:t.name,id:t.id,points:0,wins:0,losses:0,ties:0,played:0})); for(let w=1;w<=18;w++){for(const [a,b] of schedule[w-1]){const r=matchResult(w,a,b); if(!r)continue; const A=rows.find(x=>x.id===a),B=rows.find(x=>x.id===b); if(r.aPts+r.bPts>0){A.points+=r.aPts;B.points+=r.bPts;A.played++;B.played++; if(r.aPts>r.bPts){A.wins++;B.losses++}else if(r.bPts>r.aPts){B.wins++;A.losses++}else{A.ties++;B.ties++}}}} return rows.sort((a,b)=>b.points-a.points||b.wins-a.wins)}
+function weekScoreStatus(w,a,b){const players=[...team(a).players,...team(b).players]; const week=state.scores['week'+w]||{}; const complete=players.every(p=>week[p.id] && week[p.id].filter(v=>v!=='' && v!=null).length===9); return complete?'Complete':'Needs scores'}
+function renderDashboard(){const w=state.currentWeek, side=sideForWeek(w)==='front'?'Front 9':'Back 9'; const holes=holesForWeek(w); const st=standings(); const par=holes.reduce((s,h)=>s+h.par,0); let html=`<div class='notice'><b>Tonight:</b> Week ${w} • ${side} • Par ${par} • ${course.name}<br><span class='muted'>Homepage now shows standings first, plus this week's matchups so players do not have to click around.</span></div><div class='home-hero'><div class='card standings-home'><h2>League Standings</h2><table><tr><th></th><th>Team</th><th>Pts</th><th>Record</th><th>Played</th></tr>${st.map((r,i)=>`<tr><td><span class='rank-badge'>${i+1}</span></td><td><b>${r.team}</b><br><span class='muted'>${team(r.id).players.map(p=>p.name.split(' ')[0]).join(' / ')}</span></td><td><b>${r.points}</b></td><td>${r.wins}-${r.losses}-${r.ties}</td><td>${r.played}</td></tr>`).join('')}</table><div class='quick-actions'><button class='btn' onclick="showTab('score')">Enter Week ${w} Scores</button><button class='btn secondary' onclick="showTab('schedule')">View Schedule</button></div></div><div class='card'><h2>This Week's Matchups</h2><div class='pillrow'><span class='badge'>${side}</span><span class='badge'>Par ${par}</span><span class='badge'>9H handicaps</span></div>${schedule[w-1].map(([a,b])=>{const status=weekScoreStatus(w,a,b); return `<div class='match-card'><b>${team(a).name} vs ${team(b).name}</b><br><span class='muted'>${team(a).players.map(p=>`${p.name} (${hcp9(p.id,w).toFixed(1)})`).join(' / ')}</span><br><span class='muted'>${team(b).players.map(p=>`${p.name} (${hcp9(p.id,w).toFixed(1)})`).join(' / ')}</span><br><span class='muted small'>${matchupSummary(team(a),team(b),w)}</span><br><span class='score-status ${status==='Complete'?'done':'open'}'>${status}</span></div>`}).join('')}</div></div><div class='grid'><div class='card'><h3>Score Entry Reminder</h3><p class='muted'>Enter scores by hole. Each hole shows par and handicap. Ties are broken by the hardest handicap hole played that week.</p></div><div class='card'><h3>Scoring</h3><p class='muted'>Each weekly matchup has 3 points: two head-to-head player points and one combined team net point.</p></div></div>`; document.getElementById('dashboard').innerHTML=html}
+function renderScore(){const w=state.currentWeek; const holes=holesForWeek(w); let opts=''; for(let i=1;i<=18;i++) opts+=`<option value='${i}' ${i===w?'selected':''}>Week ${i} - ${sideForWeek(i)==='front'?'Front 9':'Back 9'}</option>`; let html=`<div class='card'><h2>Enter Scores</h2><label>Select Week</label><select onchange='state.currentWeek=+this.value;save()'>${opts}</select><div class='pillrow' style='margin-top:10px'><span class='badge'>${sideForWeek(w)==='front'?'Front 9':'Back 9'}</span><span class='badge'>Par ${holes.reduce((s,h)=>s+h.par,0)}</span><span class='badge'>9-hole handicaps = half of listed handicap</span></div></div>`; for(const [a,b] of schedule[w-1]){const teams=[team(a),team(b)]; html+=`<div class='card'><h3>${teams[0].name} vs ${teams[1].name}</h3><div class='scorecard'><table class='hole-entry-table'><tr><th>Player</th>${holes.map(h=>`<th>Hole ${h.hole}<div class='hole-meta'>Par ${h.par}<br>HCP ${h.handicap}</div></th>`).join('')}<th>Gross</th><th>9H HCP</th><th>Net</th></tr>`; teams.flatMap(t=>t.players).forEach(p=>{const vals=(state.scores['week'+w]?.[p.id])||Array(9).fill(''); html+=`<tr><td><b>${p.name}</b><br><span class='muted'>${player(p.id).teamName}</span></td>${holes.map((h,i)=>`<td><input class='hole-input' type='number' min='1' max='15' value='${vals[i]||''}' oninput="setScore(${w},'${p.id}',${i},this.value)"></td>`).join('')}<td class='total-box'>${totalGross(p.id,w)||''}</td><td>${hcp9(p.id,w).toFixed(1)}</td><td class='total-box'>${totalGross(p.id,w)?totalNet(p.id,w).toFixed(1):''}</td></tr>`}); const r=matchResult(w,a,b); html+=`</table></div>${r?`<div class='subtle' style='padding:10px;border-radius:12px;margin-top:10px'><b>Projected Result:</b> ${teams[0].name} ${r.aPts} - ${teams[1].name} ${r.bPts}<br>${r.details.map(d=>`<div class='muted'>${d}</div>`).join('')}</div>`:''}</div>`} html+=`<button class='btn secondary' onclick='resetSeason()'>Reset Season / Delete Scores</button>`; document.getElementById('score').innerHTML=html}
+function setScore(w,pid,idx,val){if(!state.scores['week'+w]) state.scores['week'+w]={}; if(!state.scores['week'+w][pid]) state.scores['week'+w][pid]=Array(9).fill(''); state.scores['week'+w][pid][idx]=val; localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); renderAll(false)}
+function renderSchedule(){let html='<div class="card"><h2>18-Week Schedule</h2><table><tr><th>Week</th><th>Side</th><th>Matchups</th></tr>'; for(let w=1;w<=18;w++){html+=`<tr><td><b>Week ${w}</b></td><td>${sideForWeek(w)==='front'?'Front 9':'Back 9'}</td><td>${schedule[w-1].map(([a,b])=>`${team(a).name} vs ${team(b).name}<br><span class='muted small'>${matchupSummary(team(a),team(b),w)}</span>`).join('<hr>')}</td></tr>`} html+='</table></div>'; document.getElementById('schedule').innerHTML=html}
+function renderStandings(){const rows=standings(); document.getElementById('standings').innerHTML=`<div class='card'><h2>Standings</h2><table><tr><th>Rank</th><th>Team</th><th>Points</th><th>Wins</th><th>Losses</th><th>Ties</th><th>Played</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td><b>${r.team}</b></td><td><b>${r.points}</b></td><td>${r.wins}</td><td>${r.losses}</td><td>${r.ties}</td><td>${r.played}</td></tr>`).join('')}</table></div>`}
+function renderPlayers(){let html='<div class="grid">'; state.teams.forEach(t=>{html+=`<div class='card'><h3>${t.name}</h3><table><tr><th>Player</th><th>Start 18H</th><th>Current 18H</th><th>Current 9H</th></tr>${t.players.map(p=>`<tr><td>${p.name}</td><td>${p.startHcp.toFixed(1)}</td><td>${currentHcp18(p.id).toFixed(1)}</td><td>${(currentHcp18(p.id)/2).toFixed(1)}</td></tr>`).join('')}</table></div>`}); html+='</div>'; document.getElementById('players').innerHTML=html}
+function renderRules(){const all=[...course.front,...course.back]; document.getElementById('rules').innerHTML=`<div class='grid'><div class='card'><h2>Scoring Rules</h2><p><b>Each matchup has 3 points available:</b></p><ul><li>A golfer head-to-head = 1 point. A golfers are the lower-handicap players in each team matchup.</li><li>B golfer head-to-head = 1 point. B golfers are the higher-handicap players in each team matchup.</li><li>Combined team net score = 1 point</li></ul><p>Listed handicaps are treated as <b>18-hole handicaps</b>. The app uses <b>half</b> for 9-hole rounds.</p><p>Handicaps update automatically after at least 3 league rounds using a rolling last-5-round league average.</p></div><div class='card'><h2>Tie Breakers</h2><p>If total net scores are tied, the app compares net score on the <b>hardest hole played that week</b>. If still tied, it moves to the next hardest hole until the tie is broken. If every hole is tied, the point is split.</p><table><tr><th>Hole</th><th>Par</th><th>HCP</th></tr>${all.sort((a,b)=>a.hole-b.hole).map(h=>`<tr><td>${h.hole}</td><td>${h.par}</td><td>${h.handicap}</td></tr>`).join('')}</table></div></div>`}
+function renderAll(full=true){renderDashboard();renderScore();renderSchedule();renderStandings();renderPlayers();renderRules()}
+renderAll();
+</script>
+</body>
+</html>
